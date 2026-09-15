@@ -18,4 +18,6 @@ Single-context: `CONTEXT.md` at the repo root plus `docs/adr/`. See `docs/agents
 
 ## Language
 
-All Markdown in this repo and all GitHub issues, comments and titles are written in **English**.
+Every artifact this repo produces is written in **English**: Markdown files, GitHub issue titles, bodies and comments, git commit messages, and code comments.
+
+Chat replies to the repo owner are written in **Chinese**. Only the artifacts are English.
