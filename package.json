@@ -1,0 +1,27 @@
+{
+  "name": "layout-audit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Crawls a site and runs heuristic layout checks across several viewports, for anonymous and authenticated sessions, producing an HTML report with annotated screenshots.",
+  "type": "module",
+  "bin": {
+    "layout-audit": "./dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx src/cli.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "commander": "^14.0.2",
+    "playwright": "^1.56.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

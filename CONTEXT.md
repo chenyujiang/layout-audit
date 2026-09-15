@@ -11,7 +11,10 @@ The judgement that a page has finished rendering and its geometry can be trusted
 _Avoid_: loaded, settled, ready state
 
 **Quiescence**:
-Two consecutive samples of a page's geometric fingerprint (`scrollHeight`, element count, image count, `readyState`) taken 250 ms apart being identical. The fingerprint excludes inline styles, so a running carousel does not prevent quiescence.
+Two consecutive samples of a page's geometric fingerprint (`scrollHeight`, element count, image count, `readyState`) taken 250 ms apart being identical. Only meaningful once the [Readiness gate](#readiness-gate) has cleared: a page that has not started rendering is also perfectly still. The fingerprint excludes inline styles, so a running carousel does not prevent quiescence.
+
+**Readiness gate**:
+The precondition `document.readyState === 'complete'`, which must clear before quiescence is allowed to declare a page ready. Guards against quiescence firing on an empty page that is merely blocked on a synchronous script.
 _Avoid_: idle, network idle, stability
 
 **Stabilisation**:
