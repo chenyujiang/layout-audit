@@ -1,53 +1,53 @@
 ---
 kind: wayfinder:research
 ticket: 003-device-presets
-title: 4 个视口的 Playwright device preset 选型
+title: Playwright device presets for the four viewports
 verified_against: playwright v1.63.0 (npm dist-tag `latest`, 2026-09-15)
 ---
 
-# 4 个视口的 Playwright device preset 选型
+# Playwright device presets for the four viewports
 
-## 结论速览
+## Summary
 
-| 槽位 | preset 字符串 | viewport | dPR | browser |
+| Slot | Preset string | Viewport | dPR | Browser |
 |---|---|---|---|---|
-| 电脑端 | `Desktop Chrome` + 覆盖 `viewport: {1920, 1080}` | 1920×1080（覆盖后） | 1 | chromium |
-| iPad 竖屏 | `iPad (gen 7)` | 810×1080 | 2 | webkit |
-| iPad 横屏 | `iPad (gen 7) landscape` | 1080×810 | 2 | webkit |
-| 手机端 | `iPhone 15` | 393×659 | 3 | webkit |
+| Desktop | `Desktop Chrome` + override `viewport: {1920, 1080}` | 1920×1080 (after override) | 1 | chromium |
+| iPad portrait | `iPad (gen 7)` | 810×1080 | 2 | webkit |
+| iPad landscape | `iPad (gen 7) landscape` | 1080×810 | 2 | webkit |
+| Phone | `iPhone 15` | 393×659 | 3 | webkit |
 
-四个名字都是 device registry 里的**精确 key**（大小写、空格、括号照抄）。
-
----
-
-## 数据来源与版本核实
-
-主源：Playwright 仓库的 device registry 源文件。**注意它在 main 上已经搬过家**：
-
-- 旧路径 `packages/playwright-core/src/server/deviceDescriptorsSource.json` —— 现在 404
-- 现路径 **`packages/isomorphic/deviceDescriptorsSource.json`**
-  （raw: `https://raw.githubusercontent.com/microsoft/playwright/v1.63.0/packages/isomorphic/deviceDescriptorsSource.json`）
-
-核实动作与结果：
-
-- npm `playwright` dist-tags：`latest = 1.63.0`（`next = 1.64.0-alpha-2026-09-15`）。本项目尚未安装 Playwright，按 1.63.0 选型。
-- 逐 key diff `v1.63.0` 与 `main`：**两边都是 207 个 device，key 集合完全一致**，无新增无删除。下面用到的 4 个 key 在 1.63.0 里都存在。
-- 唯一的差异是 `userAgent` 里的浏览器版本号（1.63.0 是 `Chrome/153.0.8010.12`，main 已滚到 `Chrome/154.0.8037.0`）。
-  → **不要把 UA 字符串硬编码进 config**；每次升级 Playwright，registry 的 UA 会跟着内置浏览器重新生成。永远用展开写法 `...devices['Desktop Chrome']`。
-
-文档源：
-- Emulation 指南 — https://playwright.dev/docs/emulation
-- `browser.newContext()` 选项 — https://playwright.dev/docs/api/class-browser
-- Browsers（WebKit 说明）— https://playwright.dev/docs/browsers
-- 系统需求 — https://playwright.dev/docs/intro#system-requirements
+All four names are **exact keys** in the device registry (copy the casing, spaces and parentheses verbatim).
 
 ---
 
-## 各槽位的完整配置（逐字节摘自 v1.63.0 registry）
+## Sources and version verification
 
-### 1. 电脑端
+Primary source: the device registry source file in the Playwright repo. **Note it has moved on `main`:**
 
-registry 原值：
+- Old path `packages/playwright-core/src/server/deviceDescriptorsSource.json` — now 404
+- Current path **`packages/isomorphic/deviceDescriptorsSource.json`**
+  (raw: `https://raw.githubusercontent.com/microsoft/playwright/v1.63.0/packages/isomorphic/deviceDescriptorsSource.json`)
+
+What was verified:
+
+- npm `playwright` dist-tags: `latest = 1.63.0` (`next = 1.64.0-alpha-2026-09-15`). Playwright is not yet installed in this project, so the selection targets 1.63.0.
+- Key-by-key diff of `v1.63.0` against `main`: **both contain 207 devices with identical key sets**, nothing added or removed. All four keys used below exist in 1.63.0.
+- The only delta is the browser version number inside `userAgent` (1.63.0 ships `Chrome/153.0.8010.12`; `main` has rolled to `Chrome/154.0.8037.0`).
+  → **Never hardcode the UA string into config.** The registry's UA is regenerated alongside the bundled browser on every Playwright upgrade. Always reference presets via spread: `...devices['Desktop Chrome']`.
+
+Documentation sources:
+- Emulation guide — https://playwright.dev/docs/emulation
+- `browser.newContext()` options — https://playwright.dev/docs/api/class-browser
+- Browsers (WebKit notes) — https://playwright.dev/docs/browsers
+- System requirements — https://playwright.dev/docs/intro#system-requirements
+
+---
+
+## Full config per slot (quoted verbatim from the v1.63.0 registry)
+
+### 1. Desktop
+
+Registry value:
 
 ```json
 "Desktop Chrome": {
@@ -61,26 +61,26 @@ registry 原值：
 }
 ```
 
-**用 preset 还是自定义？—— 两个都要：preset 打底 + viewport 覆盖。**
+**Preset or custom? Both: preset as the base, viewport overridden.**
 
-理由：
-- `Desktop Chrome` 的 UA 本来就是 **Windows 桌面版 Chrome 的真实 UA**，正好满足地图里"真实 Chrome UA"的反爬要求。自己手写 UA 迟早过期。
-- 但它的 `viewport` 默认只有 **1280×720**，不是 1920×1080。`screen` 才是 1920×1080。ticket 要的 1920×1080 必须显式覆盖。
+Why:
+- `Desktop Chrome`'s UA is already the **real Windows desktop Chrome UA**, which satisfies the map's "real Chrome UA" anti-bot requirement. A hand-written UA will go stale.
+- But its default `viewport` is only **1280×720**, not 1920×1080 — 1920×1080 is the `screen`. The 1920×1080 the ticket asks for must be set explicitly.
 
-推荐写法：
+Recommended:
 
 ```ts
 {
   ...devices['Desktop Chrome'],
-  viewport: { width: 1920, height: 1080 },  // screen 已经是 1920x1080，无需再动
+  viewport: { width: 1920, height: 1080 },  // screen is already 1920x1080; leave it alone
 }
 ```
 
-不推荐 `Desktop Chrome HiDPI`：它的 `deviceScaleFactor: 2`，截图像素翻 4 倍，对"截图作为证据"的报告体积是纯负担，且 HiDPI 的 `screen` 是 1792×1120（MacBook 尺寸），和 1920 桌面对不上。
+`Desktop Chrome HiDPI` is not recommended: its `deviceScaleFactor: 2` quadruples screenshot pixels, which is dead weight for a report that uses screenshots as evidence, and its `screen` is 1792×1120 (a MacBook size) which doesn't line up with a 1920 desktop.
 
-可选增强：给 chromium 加 `channel: 'chrome'` 用本机装的真 Chrome，反爬更稳；代价是机器上必须有 Chrome。v1 建议先不加，遇到 Cloudflare（见 T1）再说。
+Optional hardening: add `channel: 'chrome'` to use the locally installed real Chrome for better anti-bot resilience, at the cost of requiring Chrome on the machine. Recommend leaving it off for v1 and revisiting if Cloudflare pushes back (see the site-recon ticket).
 
-### 2. iPad 竖屏
+### 2. iPad portrait
 
 ```json
 "iPad (gen 7)": {
@@ -93,32 +93,32 @@ registry 原值：
 }
 ```
 
-注意 iPad 系列的 descriptor **没有 `screen` 字段**（只有 iPhone 和 Desktop 有）。没有 `screen` 时 Playwright 让 `window.screen` 回落到 viewport 尺寸。
+Note that iPad descriptors have **no `screen` field** (only iPhone and Desktop do). Without `screen`, Playwright falls back to making `window.screen` match the viewport.
 
-候选对比：
+Candidates compared:
 
-| preset | viewport | dPR | 落在哪个断点带 |
+| Preset | Viewport | dPR | Breakpoint band |
 |---|---|---|---|
-| `iPad (gen 6)` | 768×1024 | 2 | 正好压在 768 断点边界上 |
-| `iPad Mini` | 768×1024 | 2 | 同上 |
-| **`iPad (gen 7)`** | **810×1080** | **2** | **768–1024 平板带中部，安全** |
-| `iPad Pro 11` | 834×1194 | 2 | 同带，偏大 |
-| `iPad (gen 11)` | 656×944 | 2.5 | **< 768，会触发手机版布局** |
+| `iPad (gen 6)` | 768×1024 | 2 | Sits exactly on the 768 boundary |
+| `iPad Mini` | 768×1024 | 2 | Same |
+| **`iPad (gen 7)`** | **810×1080** | **2** | **Mid 768–1024 tablet band — safe** |
+| `iPad Pro 11` | 834×1194 | 2 | Same band, slightly larger |
+| `iPad (gen 11)` | 656×944 | 2.5 | **< 768, triggers the phone layout** |
 
-选 `iPad (gen 7)` 的理由：
-- 810px 稳稳落在常见 `768px`–`1024px` 平板断点区间的中间，不会因为差 1px 在两套布局之间反复横跳。`iPad (gen 6)` / `iPad Mini` 的 768 正好等于最常用的断点值，`min-width: 768px` 和 `max-width: 768px` 会同时命中，布局体检最容易出假阳性 —— **避开边界值**。
-- `iPad (gen 11)` 虽然对应现行在售机型，但它 656 CSS px 的宽度已经掉进手机断点带，和第 4 个槽位（手机 393px）功能重叠，白白浪费一个视口。
-- `iPad Pro 11`（834）和 gen 7（810）几乎等价，gen 7 是 Playwright 生态里被引用最多的 iPad preset。
+Why `iPad (gen 7)`:
+- 810px sits comfortably in the middle of the common `768px`–`1024px` tablet band, so a 1px difference won't flip it between two layouts. `iPad (gen 6)` / `iPad Mini` at 768 land exactly on the single most common breakpoint value, where `min-width: 768px` and `max-width: 768px` both match — a prime source of false positives for a layout audit. **Avoid boundary values.**
+- `iPad (gen 11)` matches a currently shipping model, but its 656 CSS px width has already dropped into the phone band, duplicating slot 4 (phone, 393px) and wasting a viewport.
+- `iPad Pro 11` (834) and gen 7 (810) are near-equivalent; gen 7 is the most widely referenced iPad preset in the Playwright ecosystem.
 
-### 3. iPad 横屏
+### 3. iPad landscape
 
-**有一等公民的 landscape 变体，不需要手动翻 viewport。**
+**First-class landscape variants exist; no manual viewport flipping needed.**
 
-registry 的命名约定是 `"<设备名> landscape"`（空格分隔，小写 `landscape`）。207 个 device 里凡有横屏的都成对出现。
+The registry naming convention is `"<device name> landscape"` (space-separated, lowercase `landscape`). Of the 207 devices, every one with a landscape orientation appears as a pair.
 
 ```json
 "iPad (gen 7) landscape": {
-  "userAgent": "…（与竖屏完全相同）…",
+  "userAgent": "…(identical to portrait)…",
   "viewport": { "width": 1080, "height": 810 },
   "deviceScaleFactor": 2,
   "isMobile": true,
@@ -127,15 +127,15 @@ registry 的命名约定是 `"<设备名> landscape"`（空格分隔，小写 `l
 }
 ```
 
-iPad 的横屏变体就是纯粹的宽高对调（810×1080 → 1080×810），UA 不变。
+For iPad, the landscape variant is a pure width/height swap (810×1080 → 1080×810) with an unchanged UA.
 
-用 `devices['iPad (gen 7) landscape']`，**不要**自己写 `{...devices['iPad (gen 7)'], viewport:{width:1080,height:810}}`。虽然对 iPad 结果一样，但走 registry 能保证以后 Playwright 调整 descriptor 时自动跟进。
+Use `devices['iPad (gen 7) landscape']`; do **not** write `{...devices['iPad (gen 7)'], viewport:{width:1080,height:810}}`. The result is identical for iPad today, but going through the registry means future descriptor changes are picked up automatically.
 
-⚠️ 这条"横屏=宽高对调"的规律**只对 iPad 成立，对 iPhone 不成立**（见下）。别在代码里写通用的"翻转 viewport"工具函数。
+⚠️ The "landscape = swapped dimensions" rule **holds only for iPad, not for iPhone** (see below). Do not write a generic "flip the viewport" helper.
 
-顺带：`1080×810` 的横屏 iPad 已经进了桌面断点带（>1024），所以三个视口覆盖了 393 / 810 / 1080 / 1920 四个断点带，分布合理。
+Incidentally, the 1080×810 landscape iPad is already in the desktop band (>1024), so the four viewports cover the 393 / 810 / 1080 / 1920 bands — a sensible spread.
 
-### 4. 手机端
+### 4. Phone
 
 ```json
 "iPhone 15": {
@@ -149,9 +149,9 @@ iPad 的横屏变体就是纯粹的宽高对调（810×1080 → 1080×810），U
 }
 ```
 
-候选对比：
+Candidates compared:
 
-| preset | screen | viewport | dPR |
+| Preset | Screen | Viewport | dPR |
 |---|---|---|---|
 | `iPhone 14` | 390×844 | 390×664 | 3 |
 | **`iPhone 15`** | **393×852** | **393×659** | **3** |
@@ -159,18 +159,18 @@ iPad 的横屏变体就是纯粹的宽高对调（810×1080 → 1080×810），U
 | `iPhone 16e` | 390×844 | 390×651 | 3 |
 | `iPhone 17` | 402×874 | 402×681 | 3 |
 
-- `iPhone 15` 和 `iPhone 16` 的几何参数**完全一样**（393×659 @3），只有 UA 里的 iOS 版本不同（17_5 vs 18_7）。二选一对布局检测毫无影响；选 `iPhone 15`。想要更新的 UA 就换成 `iPhone 16`，无需改任何阈值。
-- `iPhone 14`（390）与 `iPhone 15`（393）差 3px，无实质区别。
-- `iPhone 17`（402）稍宽，但 393 是目前最有代表性的主流宽度。
+- `iPhone 15` and `iPhone 16` have **identical geometry** (393×659 @3); only the iOS version in the UA differs (17_5 vs 18_7). The choice is irrelevant to layout detection; take `iPhone 15`. Swap to `iPhone 16` for a newer UA without touching any threshold.
+- `iPhone 14` (390) vs `iPhone 15` (393) is a 3px difference — no material distinction.
+- `iPhone 17` (402) is slightly wider, but 393 is the most representative mainstream width today.
 
-**两个必须记住的坑：**
+**Two traps worth remembering:**
 
-1. `viewport.height (659) ≠ screen.height (852)`。差的 193px 是 preset 建模的浏览器地址栏/工具栏。**布局断言必须以 `viewport` 为准**，如果拿 `window.screen.height` 去算"首屏"会整整差一屏。`screen` 只影响页面里读到的 `window.screen`。
-2. **iPhone 的 landscape 变体不是宽高对调**：`iPhone 15 landscape` 是 `734×343`，不是 852×393 —— 横屏下 Safari 的 UI 占用不同，preset 如实建模了。本项目 4 个槽位里用不到 iPhone 横屏，但别被"翻转就行"的直觉带沟里。
+1. `viewport.height (659) ≠ screen.height (852)`. The 193px difference is the browser address bar / toolbar the preset models. **Layout assertions must use `viewport`** — computing "above the fold" from `window.screen.height` would be off by nearly a full screen. `screen` only affects what the page reads from `window.screen`.
+2. **iPhone landscape is not a dimension swap**: `iPhone 15 landscape` is `734×343`, not 852×393, because Safari's landscape UI takes different space and the preset models that faithfully. This project's four slots don't use iPhone landscape, but don't let the "just flip it" intuition mislead you.
 
 ---
 
-## 建议的 config 形态
+## Suggested config shape
 
 ```ts
 import { devices } from '@playwright/test';
@@ -178,80 +178,80 @@ import { devices } from '@playwright/test';
 export const VIEWPORTS = [
   {
     id: 'desktop',
-    label: '电脑端 1920×1080',
+    label: 'Desktop 1920×1080',
     use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 } },
   },
   {
     id: 'tablet-portrait',
-    label: 'iPad 竖屏 810×1080',
+    label: 'iPad portrait 810×1080',
     use: { ...devices['iPad (gen 7)'] },
   },
   {
     id: 'tablet-landscape',
-    label: 'iPad 横屏 1080×810',
+    label: 'iPad landscape 1080×810',
     use: { ...devices['iPad (gen 7) landscape'] },
   },
   {
     id: 'phone',
-    label: 'iPhone 竖屏 393×659',
+    label: 'iPhone portrait 393×659',
     use: { ...devices['iPhone 15'] },
   },
 ];
 ```
 
-`defaultBrowserType` 已经内嵌在 descriptor 里（chromium / webkit / webkit / webkit），Playwright Test 的 project 会自动按它选浏览器；如果是自己调 `chromium.launch()` / `webkit.launch()` 的裸 API，需要自己读这个字段派发。
+`defaultBrowserType` is embedded in each descriptor (chromium / webkit / webkit / webkit). Playwright Test projects pick the browser from it automatically; if you drive the raw `chromium.launch()` / `webkit.launch()` API yourself, read that field and dispatch on it.
 
-启动时建议加一条 **fail-fast 断言**：这 4 个 key 必须在 `devices` 里存在，否则直接报错并打印 Playwright 版本。preset 名是字符串，拼错只会得到 `undefined` 然后静默展开成空对象 —— 那就变成默认 1280×720 桌面，报告全错却不报错，正是地图里明令禁止的"静默产出错误报告"。
+Add a **fail-fast assertion** at startup: all four keys must exist in `devices`, otherwise throw and print the Playwright version. Preset names are plain strings — a typo yields `undefined`, spreads to nothing, and silently degrades to a default 1280×720 desktop context. The report would then be entirely wrong while raising no error, which is exactly the "silently produce a wrong report" failure the map forbids.
 
 ```ts
-for (const v of VIEWPORTS) { /* 在 devices 里查一遍 key，缺了就 throw */ }
+for (const v of VIEWPORTS) { /* look each key up in devices; throw if missing */ }
 ```
 
 ---
 
-## WebKit 在 Windows 11 上能不能稳定跑
+## Can WebKit run reliably on Windows 11?
 
-**能，官方支持。** 但有几条会直接影响布局体检准确度的限制，必须知道。
+**Yes, it is officially supported.** But several limitations bear directly on layout-audit accuracy.
 
-### 官方支持状态
+### Official support status
 
-- 系统需求页明确列出 **Windows 11+ / Windows Server 2019+ / WSL**，且 Playwright 首页声明支持 "Chromium, WebKit and Firefox on **Windows**, Linux and macOS"。本机是 Windows 11 Pro 26200，在支持范围内。
-- Playwright 的 WebKit 是从 WebKit main 分支自己编译打补丁的构建，**不是**品牌版 Safari；官方说明 "Playwright doesn't work with the branded version of Safari since it relies on patches"。
-- 装完 `npx playwright install webkit` 就能跑，Windows 上不需要额外系统依赖（`install-deps` 是 Linux 专用）。
+- The system requirements page explicitly lists **Windows 11+ / Windows Server 2019+ / WSL**, and the Playwright home page states support for "Chromium, WebKit and Firefox on **Windows**, Linux and macOS". This machine is Windows 11 Pro 26200, within range.
+- Playwright's WebKit is its own patched build from WebKit `main`, **not** branded Safari; the docs state "Playwright doesn't work with the branded version of Safari since it relies on patches".
+- `npx playwright install webkit` is sufficient on Windows; no extra system dependencies (`install-deps` is Linux-only).
 
-### 已知限制（按对本项目的影响排序）
+### Known limitations, ordered by impact on this project
 
-1. **字体渲染与真机 Safari 有差异（影响最大）**
-   Windows 的 WebKit 构建用 Windows 的字体栈，不是 macOS/iOS 的 CoreText。已知问题：图标字体（icon font）渲染不全或串字、`font-kerning: auto` 不生效（microsoft/playwright#2626）。
-   → 对规则 **③ 文本裁切** 和 **⑦ 移动端字号 <12px** 是实打实的假阳性来源：文字量算出来的宽度和真机对不上，"被裁切"的判定会偏。
-   → 缓解：WebKit 视口下的文本类规则加更宽的容差；`document.fonts.ready` 必须等（地图里已有这条）；忽略清单要能按 `{rule, urlPattern, selector}` 精确压掉误报（v1 已规划）。
+1. **Font rendering differs from real Safari (largest impact).**
+   The Windows WebKit build uses the Windows font stack rather than macOS/iOS CoreText. Known issues: icon fonts rendering incompletely or with wrong glyphs, and `font-kerning: auto` not taking effect (microsoft/playwright#2626).
+   → A concrete false-positive source for rule **③ text clipping** and rule **⑦ font size < 12px on mobile**: computed text widths won't match real devices, skewing the "clipped" verdict.
+   → Mitigation: widen tolerances for text rules under WebKit viewports; `document.fonts.ready` is mandatory (already in the map); the ignore list must be able to suppress false positives precisely by `{rule, urlPattern, selector}` (already planned for v1).
 
-2. **headed 与 headless 渲染结果不一致**
-   Chromium 和 WebKit 在有头/无头下截图不完全相同（microsoft/playwright#12683；Firefox 反而一致）。
-   → **把无头/有头写死在配置里**，不要让 `layout-audit login`（有头）和跑测试（无头）用不同模式去做同一套断言。登录只负责存 `storageState`，断言一律无头跑。
+2. **Headed and headless rendering differ.**
+   Chromium and WebKit do not screenshot identically between headed and headless (microsoft/playwright#12683; Firefox is consistent).
+   → **Pin the mode in config.** Don't let `layout-audit login` (headed) and the test run (headless) drive the same assertions. Login only produces `storageState`; all assertions run headless.
 
-3. **非 Apple 平台的 WebKit 功能子集更小**
-   WebRTC、OffscreenCanvas 等在非 Apple 平台的 WebKit 构建上被禁用，Playwright 自己的 `bootstrap.diff` 还额外关了一些（microsoft/playwright#31017，已有 PR #31831 往文档里补说明）。
-   → 对纯布局检测基本无害，但如果目标站有依赖 Canvas/WebRTC 的组件，那块区域可能渲染不出来，从而被 **⑧ 空白塌陷** 误判成布局问题。
+3. **Non-Apple WebKit builds ship a smaller feature set.**
+   WebRTC, OffscreenCanvas and others are disabled in non-Apple WebKit builds, and Playwright's own `bootstrap.diff` turns off more (microsoft/playwright#31017, with PR #31831 adding docs).
+   → Largely harmless for pure layout checks, but if the target site has components relying on Canvas/WebRTC, those regions may fail to render and get misjudged by rule **⑧ collapsed whitespace**.
 
-4. **媒体编解码器按操作系统不同**
-   官方原话："available media codecs vary substantially between Linux, macOS and Windows"，并建议 "for the closest-to-Safari experience you should run WebKit on mac, for example if you do video playback"。
-   → 站上的 `<video>` 在 Windows WebKit 里可能不解码，元素尺寸塌成 0 → 触发 **⑥ 图片失真/加载失败** 或 **⑧ 空白塌陷** 的假阳性。建议 v1 就把 `video` 加进默认忽略清单的候选。
+4. **Media codecs vary by operating system.**
+   The docs state "available media codecs vary substantially between Linux, macOS and Windows" and recommend "for the closest-to-Safari experience you should run WebKit on mac, for example if you do video playback".
+   → A site's `<video>` may not decode under Windows WebKit, collapsing the element to zero size and triggering false positives in rule **⑥ image distortion / load failure** or rule **⑧ collapsed whitespace**. Recommend adding `video` to the default ignore-list candidates in v1.
 
-5. **`isMobile` 的浏览器支持**
-   `browser.newContext()` 文档原话：`isMobile` —— "Whether the `meta viewport` tag is taken into account and touch events are enabled. … Defaults to `false` and **is not supported in Firefox**."
-   → **Chromium 和 WebKit 都支持**，本项目的三个 WebKit 视口 `isMobile: true` 有效，`meta viewport` 会被正确解析。只要别把移动视口换到 Firefox 上跑就行。
+5. **`isMobile` browser support.**
+   From the `browser.newContext()` docs: `isMobile` — "Whether the `meta viewport` tag is taken into account and touch events are enabled. … Defaults to `false` and **is not supported in Firefox**."
+   → **Both Chromium and WebKit support it**, so `isMobile: true` is effective for this project's three WebKit viewports and `meta viewport` is parsed correctly. Just don't run the mobile viewports on Firefox.
 
-### 定位
+### Positioning
 
-Windows 上的 WebKit 适合当"Safari 引擎的布局近似"，用来抓断点错位、横向溢出、点击目标过小这类**几何**问题是可靠的；用来断言**像素级文字外观**则不可靠。这与本项目"启发式布局断言为主、不做视觉回归 diff"的既定路线正好吻合 —— 不用为此改路线，但要把文本类规则的容差调松一点。
+WebKit on Windows is a good "Safari engine approximation" for **geometric** problems — breakpoint misalignment, horizontal overflow, undersized tap targets — and unreliable for asserting **pixel-level text appearance**. That lines up with this project's settled route of heuristic layout assertions over visual-regression diffing: no route change needed, just looser tolerances on the text rules.
 
 ---
 
-## 回答 ticket 的 5 个问题
+## Answers to the ticket's five questions
 
-1. **电脑端用 preset 还是自定义？** → `Desktop Chrome` 打底（拿它的真实 Windows Chrome UA + chromium）+ 显式覆盖 `viewport: {1920, 1080}`。preset 自带的 viewport 只有 1280×720，不覆盖拿不到 1920。
-2. **iPad 竖屏哪个 preset？** → **`iPad (gen 7)`**，810×1080 @2，webkit。不选 gen 11（656px 掉进手机带）、不选 gen 6 / Mini（768 正好压断点边界）。
-3. **iPad 横屏怎么写？** → 用现成的 **`iPad (gen 7) landscape`**，1080×810。registry 的横屏命名约定是 `"<名字> landscape"`，不需要手动翻 viewport。
-4. **手机端哪个 preset？** → **`iPhone 15`**，viewport 393×659（screen 393×852）@3，webkit。`iPhone 16` 几何参数完全相同，只是 UA 更新，可无损替换。
-5. **这些 preset 在当前版本里存在吗？** → 是。已逐 key 对比 `v1.63.0` 与 `main` 的 registry：207 个 device，key 集合完全一致，四个都在。唯一变化的是 UA 里的浏览器版本号，所以**用展开语法引用 preset，别抄 UA 字符串**。
+1. **Desktop: preset or custom?** → `Desktop Chrome` as the base (for its real Windows Chrome UA and chromium engine) plus an explicit `viewport: {1920, 1080}` override. The preset's own viewport is only 1280×720; without the override you don't get 1920.
+2. **Which iPad portrait preset?** → **`iPad (gen 7)`**, 810×1080 @2, webkit. Not gen 11 (656px falls into the phone band), not gen 6 / Mini (768 sits exactly on a breakpoint boundary).
+3. **How to express iPad landscape?** → Use the existing **`iPad (gen 7) landscape`**, 1080×810. The registry's landscape naming convention is `"<name> landscape"`; no manual viewport flipping.
+4. **Which phone preset?** → **`iPhone 15`**, viewport 393×659 (screen 393×852) @3, webkit. `iPhone 16` is geometrically identical with a newer UA and is a lossless substitute.
+5. **Do these presets exist in the current version?** → Yes. The `v1.63.0` and `main` registries were compared key by key: 207 devices, identical key sets, all four present. The only change is the browser version inside the UA, so **reference presets by spread and never copy the UA string**.

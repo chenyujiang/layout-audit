@@ -1,10 +1,10 @@
 # Wayfinder
 
-地图与 ticket **已迁到 GitHub Issues**，不再存在本目录。
+The map and its tickets have **moved to GitHub Issues**; they no longer live in this directory.
 
-- 地图：https://github.com/chenyujiang/layout-audit/issues/1 （label `wayfinder:map`）
-- Ticket：该 issue 的 sub-issues，阻塞关系用 GitHub 原生 issue dependencies
+- Map: https://github.com/chenyujiang/layout-audit/issues/1 (label `wayfinder:map`)
+- Tickets: sub-issues of that issue; blocking is expressed with GitHub's native issue dependencies
 
-操作约定见 `docs/agents/issue-tracker.md` 的 "Wayfinding operations"。
+See the "Wayfinding operations" section of `docs/agents/issue-tracker.md` for the conventions.
 
-本目录保留给 research ticket 产出的调研文档（`research/`）。
+This directory is kept for documents produced by research tickets (`research/`).
