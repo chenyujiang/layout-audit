@@ -31,7 +31,10 @@ const VIEWPORTS: { id: DeviceId; engine: Engine; use: Record<string, unknown> }[
 ];
 
 const READINESS_BUDGET_MS = 30_000;
-const CROPS_PER_RULE_PER_DEVICE = 4;
+const CROPS_PER_RULE_PER_DEVICE = 60;
+
+/** Strip :nth-of-type() indices so siblings from one template share a shape. */
+const shapeOf = (sel: string) => sel.replace(/:nth-of-type\(\d+\)/g, '');
 
 const OUT = join(process.cwd(), 'report', 'prototype');
 
@@ -153,7 +156,8 @@ async function main() {
   const snapshots: PageSnapshot[] = [];
   const findings: Finding[] = [];
   const crops = new Map<string, string>(); // finding id -> crop filename
-  const cropBudget = new Map<string, number>(); // `${rule}|${device}` -> used
+  const cropBudget = new Map<string, number>(); // `${rule}|${device}|${shape}` -> used
+  const ruleBudget = new Map<string, number>(); // `${rule}|${device}` -> used
 
   for (const vp of VIEWPORTS) {
     const browserType = vp.engine === 'chromium' ? chromium : webkit;
@@ -191,9 +195,13 @@ async function main() {
 
         let cropped = 0;
         for (const f of pageFindings) {
-          const key = `${f.rule}|${f.device}`;
+          // One crop per distinct structural shape, not per finding. Offline
+          // analysis showed 1041 tap-target findings collapse into 103 shapes,
+          // so sampling by finding buries the variety under one repeated cluster.
+          const key = `${f.rule}|${f.device}|${shapeOf(f.selector)}`;
           const used = cropBudget.get(key) ?? 0;
-          if (used >= CROPS_PER_RULE_PER_DEVICE) continue;
+          if (used >= 1) continue;
+          if ((ruleBudget.get(`${f.rule}|${f.device}`) ?? 0) >= CROPS_PER_RULE_PER_DEVICE) continue;
           if (crops.has(f.id)) continue;
 
           // Every crop gets a minimum amount of surrounding page, centred on the
@@ -222,6 +230,8 @@ async function main() {
             await clearAnnotation(page);
             crops.set(f.id, file);
             cropBudget.set(key, used + 1);
+            const rk = `${f.rule}|${f.device}`;
+            ruleBudget.set(rk, (ruleBudget.get(rk) ?? 0) + 1);
             cropped++;
           } catch {
             await clearAnnotation(page).catch(() => undefined);
