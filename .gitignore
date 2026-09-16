@@ -2,3 +2,5 @@ node_modules/
 auth/
 report/
 dist/
+.proto-dist/
+prototype/run.log
